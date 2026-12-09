@@ -130,7 +130,7 @@ export default function InterviewSetupPage({ onStartInterview }) {
     setSubmitting(true);
 
     const configuration = {
-      resumeId: Number(selectedResume),
+      resumeId: selectedResume,
       resumeTitle:
         selectedResumeData?.title ||
         selectedResumeData?.originalFilename ||

@@ -274,7 +274,7 @@ export default function InterviewRoomPage() {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              resumeId: Number(setup.resumeId),
+              resumeId: setup.resumeId,
               jobRole: setup.jobRole,
               interviewType: setup.interviewType,
               difficulty: setup.difficulty,
@@ -638,7 +638,7 @@ export default function InterviewRoomPage() {
           },
           
             body: JSON.stringify({
-              sessionId: Number(setup.sessionId),
+              sessionId: setup.sessionId,
               question: aiQuestion,
               candidateAnswer,
               jobRole: setup.jobRole,
@@ -738,7 +738,7 @@ export default function InterviewRoomPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            resumeId: Number(setup.resumeId),
+            resumeId: setup.resumeId,
             jobRole: setup.jobRole,
             interviewType: setup.interviewType,
             difficulty: setup.difficulty,
@@ -798,7 +798,7 @@ async function handleEndInterview() {
 
     // Mark the interview session as ended early in the database
     const response = await apiRequest(
-      `/api/interviews/${Number(setup.sessionId)}/end-early`,
+      `/api/interviews/${setup.sessionId}/end-early`,
       {
         method: "POST",
       }

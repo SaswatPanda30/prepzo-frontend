@@ -29,6 +29,9 @@ import {
   Clock3,
   GraduationCap,
   FolderOpen,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -61,35 +64,65 @@ export default function DashboardLayout() {
   const [searchQuery, setSearchQuery] = useState("");
   const [dashboardData, setDashboardData] = useState(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [interviewHistory, setInterviewHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const [resumeAtsScore, setResumeAtsScore] = useState(null);
   const [resumeScoreLoading, setResumeScoreLoading] = useState(true);
 
+  // Refresh dashboard statistics whenever the Overview is opened.
   useEffect(() => {
+    if (activeSection !== "Overview") return;
+
     let isMounted = true;
 
     const fetchDashboard = async () => {
+      setDashboardLoading(true);
       try {
         const response = await apiRequest("/api/interviews/dashboard");
         const data = await response.json();
-
-        if (isMounted) {
-          setDashboardData(data);
-        }
+        if (isMounted) setDashboardData(data);
       } catch (error) {
         console.error("Failed to load dashboard:", error);
       } finally {
-        if (isMounted) {
-          setDashboardLoading(false);
-        }
+        if (isMounted) setDashboardLoading(false);
       }
     };
 
     fetchDashboard();
-
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [activeSection]);
+
+  // Load the complete interview history when its page is opened.
+  useEffect(() => {
+    if (activeSection !== "Interview History") return;
+
+    let isMounted = true;
+
+    const fetchInterviewHistory = async () => {
+      setHistoryLoading(true);
+      setHistoryError("");
+      try {
+        const response = await apiRequest("/api/interviews/history");
+        const data = await response.json();
+        if (isMounted) {
+          setInterviewHistory(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        console.error("Failed to load interview history:", error);
+        if (isMounted) setHistoryError(error.message || "Unable to load interview history.");
+      } finally {
+        if (isMounted) setHistoryLoading(false);
+      }
+    };
+
+    fetchInterviewHistory();
+    return () => {
+      isMounted = false;
+    };
+  }, [activeSection]);
 
   // Refresh the latest saved ATS score whenever the Overview is opened.
   // This only reads saved resume data; it does not trigger a new AI analysis.
@@ -380,6 +413,9 @@ export default function DashboardLayout() {
           selectSection={selectSection}
           dashboardData={dashboardData}
           dashboardLoading={dashboardLoading}
+          interviewHistory={interviewHistory}
+          historyLoading={historyLoading}
+          historyError={historyError}
           resumeAtsScore={resumeAtsScore}
           resumeScoreLoading={resumeScoreLoading}
           setResumeAtsScore={setResumeAtsScore}
@@ -405,6 +441,9 @@ export default function DashboardLayout() {
           selectSection={selectSection}
           dashboardData={dashboardData}
           dashboardLoading={dashboardLoading}
+          interviewHistory={interviewHistory}
+          historyLoading={historyLoading}
+          historyError={historyError}
           resumeAtsScore={resumeAtsScore}
           resumeScoreLoading={resumeScoreLoading}
           setResumeAtsScore={setResumeAtsScore}
@@ -433,6 +472,9 @@ function DashboardMain({
   setMobileOpen,
   dashboardData,
   dashboardLoading,
+  interviewHistory,
+  historyLoading,
+  historyError,
   resumeAtsScore,
   resumeScoreLoading,
   setResumeAtsScore,
@@ -647,6 +689,12 @@ function DashboardMain({
             />
         ) : activeSection === "Interview Room" ? (
             <InterviewRoomPage />
+        ) : activeSection === "Interview History" ? (
+            <InterviewHistoryContent
+              sessions={interviewHistory}
+              loading={historyLoading}
+              error={historyError}
+            />
         ) : (
             <ComingSoon section={activeSection} />
         )}
@@ -740,7 +788,7 @@ function OverviewContent({
             value={
                 dashboardLoading
                   ? "..."
-                  : dashboardData
+                  : dashboardData?.averageScore !== null && dashboardData?.averageScore !== undefined
                     ? `${Number(dashboardData.averageScore).toFixed(1)}/10`
                     : "—"
               }
@@ -846,20 +894,28 @@ function OverviewContent({
             </button>
           </div>
 
-          <div className="flex min-h-[190px] flex-col items-center justify-center py-8 text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-              <History size={25} />
+          {Array.isArray(dashboardData?.recentSessions) && dashboardData.recentSessions.length > 0 ? (
+            <div className="mt-5 space-y-3">
+              {dashboardData.recentSessions.slice(0, 5).map((session, index) => (
+                <InterviewSessionRow
+                  key={session.id || session.sessionId || `${session.jobRole}-${index}`}
+                  session={session}
+                />
+              ))}
             </div>
-
-            <h3 className="text-sm font-bold text-slate-700">
-              Your journey starts here
-            </h3>
-
-            <p className="mt-2 max-w-xs text-xs leading-5 text-slate-400">
-              Your completed interviews and resume analyses will
-              appear here.
-            </p>
-          </div>
+          ) : (
+            <div className="flex min-h-[190px] flex-col items-center justify-center py-8 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                <History size={25} />
+              </div>
+              <h3 className="text-sm font-bold text-slate-700">
+                {dashboardLoading ? "Loading your activity..." : "No interviews yet"}
+              </h3>
+              <p className="mt-2 max-w-xs text-xs leading-5 text-slate-400">
+                Your completed and ongoing interview sessions will appear here.
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm xl:col-span-2 sm:p-6">
@@ -904,6 +960,153 @@ function OverviewContent({
 
       </section>
 
+    </div>
+  );
+}
+
+
+function InterviewHistoryContent({ sessions, loading, error }) {
+  const completedCount = sessions.filter((session) => session.status === "COMPLETED").length;
+
+  return (
+    <div className="space-y-7">
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-600">
+            <History size={14} /> Your practice journey
+          </div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            Interview History
+          </h1>
+          <p className="mt-2 text-sm text-slate-500">
+            Review your completed, early-ended and in-progress interview sessions.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white px-5 py-3 shadow-sm">
+          <p className="text-2xl font-extrabold text-slate-900">{completedCount}</p>
+          <p className="text-[11px] font-semibold text-slate-400">Completed interviews</p>
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-900">All interview sessions</h2>
+            <p className="mt-1 text-xs text-slate-400">{sessions.length} session{sessions.length === 1 ? "" : "s"} saved</p>
+          </div>
+          <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-600">
+            Firestore
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="flex min-h-[240px] items-center justify-center gap-3 text-sm text-slate-500">
+            <RefreshCw size={17} className="animate-spin text-blue-600" />
+            Loading interview history...
+          </div>
+        ) : error ? (
+          <div className="flex min-h-[220px] flex-col items-center justify-center px-6 text-center">
+            <AlertCircle size={28} className="mb-3 text-amber-500" />
+            <p className="text-sm font-bold text-slate-700">Couldn't load interview history</p>
+            <p className="mt-2 max-w-md text-xs leading-5 text-slate-400">{error}</p>
+            <p className="mt-3 text-xs text-slate-400">
+              The history endpoint must be enabled in the Spring Boot InterviewController.
+            </p>
+          </div>
+        ) : sessions.length === 0 ? (
+          <div className="flex min-h-[240px] flex-col items-center justify-center px-6 text-center">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+              <Video size={25} />
+            </div>
+            <h3 className="text-sm font-bold text-slate-700">No interview sessions yet</h3>
+            <p className="mt-2 max-w-sm text-xs leading-5 text-slate-400">
+              Once you complete or end a mock interview, it will be saved here.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {sessions.map((session, index) => (
+              <InterviewSessionRow
+                key={session.id || session.sessionId || `${session.jobRole}-${index}`}
+                session={session}
+                detailed
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function InterviewSessionRow({ session, detailed = false }) {
+  const status = String(session.status || "UNKNOWN").toUpperCase();
+  const completed = status === "COMPLETED";
+  const earlyEnded = status === "EARLY_ENDED";
+  const dateValue = session.completedAt || session.startedAt || session.createdAt;
+  const dateLabel = dateValue
+    ? new Date(dateValue).toLocaleString([], {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "Date unavailable";
+  const score = session.overallScore;
+  const duration = Number(session.durationSeconds || 0);
+  const durationLabel = duration > 0
+    ? `${Math.floor(duration / 60)}m ${duration % 60}s`
+    : session.durationMinutes
+      ? `${session.durationMinutes} min`
+      : "—";
+
+  return (
+    <div className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${detailed ? "sm:px-6" : ""}`}>
+      <div className="flex min-w-0 items-start gap-3">
+        <div className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+          completed ? "bg-emerald-50 text-emerald-600" : earlyEnded ? "bg-amber-50 text-amber-600" : "bg-blue-50 text-blue-600"
+        }`}>
+          {completed ? <CheckCircle2 size={19} /> : <Video size={19} />}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-slate-800">
+            {session.jobRole || "Mock Interview"}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-400">
+            {[session.interviewType, session.difficulty].filter(Boolean).join(" · ") || "Interview practice"}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-400">{dateLabel}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 pl-[52px] sm:pl-0">
+        <div className="min-w-[76px]">
+          <p className="text-sm font-extrabold text-slate-800">
+            {score !== null && score !== undefined ? `${Number(score).toFixed(1)}/10` : "—"}
+          </p>
+          <p className="text-[10px] text-slate-400">Score</p>
+        </div>
+        <div className="min-w-[76px]">
+          <p className="text-sm font-bold text-slate-700">{session.answeredQuestions ?? 0}</p>
+          <p className="text-[10px] text-slate-400">Answers</p>
+        </div>
+        {detailed && (
+          <div className="min-w-[76px]">
+            <p className="text-sm font-bold text-slate-700">{durationLabel}</p>
+            <p className="text-[10px] text-slate-400">Duration</p>
+          </div>
+        )}
+        <span className={`rounded-full px-3 py-1 text-[10px] font-bold ${
+          completed
+            ? "bg-emerald-50 text-emerald-700"
+            : earlyEnded
+              ? "bg-amber-50 text-amber-700"
+              : "bg-blue-50 text-blue-700"
+        }`}>
+          {status.replaceAll("_", " ")}
+        </span>
+      </div>
     </div>
   );
 }
