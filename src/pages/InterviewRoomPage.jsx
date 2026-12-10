@@ -17,7 +17,7 @@ import {
 import { apiRequest } from "../services/api";
 import AIOrb from "../components/AIOrb";
 
-export default function InterviewRoomPage() {
+export default function InterviewRoomPage({ onReturnToDashboard }) {
   const [muted, setMuted] = useState(true);
   const [cameraOn, setCameraOn] = useState(false);
   const [speakerOn, setSpeakerOn] = useState(true);
@@ -1092,7 +1092,10 @@ async function handleEndInterview() {
             )}
 
             <button
-              onClick={() => window.location.reload()}
+              onClick={() => {
+                window.speechSynthesis?.cancel();
+                onReturnToDashboard?.();
+              }}
               className="mt-8 w-full rounded-xl bg-blue-600 py-3.5 text-sm font-bold text-white transition hover:bg-blue-700"
             >
               Return to dashboard

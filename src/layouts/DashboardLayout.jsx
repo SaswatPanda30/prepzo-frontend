@@ -78,9 +78,11 @@ export default function DashboardLayout() {
 
     const fetchDashboard = async () => {
       setDashboardLoading(true);
+
       try {
         const response = await apiRequest("/api/interviews/dashboard");
         const data = await response.json();
+
         if (isMounted) setDashboardData(data);
       } catch (error) {
         console.error("Failed to load dashboard:", error);
@@ -90,6 +92,7 @@ export default function DashboardLayout() {
     };
 
     fetchDashboard();
+
     return () => {
       isMounted = false;
     };
@@ -104,21 +107,29 @@ export default function DashboardLayout() {
     const fetchInterviewHistory = async () => {
       setHistoryLoading(true);
       setHistoryError("");
+
       try {
         const response = await apiRequest("/api/interviews/history");
         const data = await response.json();
+
         if (isMounted) {
           setInterviewHistory(Array.isArray(data) ? data : []);
         }
       } catch (error) {
         console.error("Failed to load interview history:", error);
-        if (isMounted) setHistoryError(error.message || "Unable to load interview history.");
+
+        if (isMounted) {
+          setHistoryError(
+            error.message || "Unable to load interview history."
+          );
+        }
       } finally {
         if (isMounted) setHistoryLoading(false);
       }
     };
 
     fetchInterviewHistory();
+
     return () => {
       isMounted = false;
     };
@@ -182,9 +193,11 @@ export default function DashboardLayout() {
     "Student";
 
   const userEmail = currentUser?.email || "";
+
   const googleProvider = currentUser?.providerData?.find(
     (provider) => provider.providerId === "google.com"
   );
+
   const photoURL = currentUser?.photoURL || googleProvider?.photoURL || "";
 
   const initials = userName
@@ -208,6 +221,12 @@ export default function DashboardLayout() {
     setActiveSection(section);
     setMobileOpen(false);
     setProfileOpen(false);
+  };
+
+  // Used by InterviewRoomPage to return to the dashboard.
+  const handleReturnToDashboard = () => {
+    window.speechSynthesis?.cancel();
+    selectSection("Overview");
   };
 
   const SidebarContent = ({ mobile = false }) => (
@@ -275,10 +294,7 @@ export default function DashboardLayout() {
                     : "text-slate-500 hover:bg-blue-50 hover:text-blue-600"
                 }`}
               >
-                <Icon
-                  size={19}
-                  className="shrink-0"
-                />
+                <Icon size={19} className="shrink-0" />
 
                 {(!collapsed || mobile) && (
                   <span className="whitespace-nowrap text-[13px] font-semibold">
@@ -314,9 +330,7 @@ export default function DashboardLayout() {
           <Settings size={19} className="shrink-0" />
 
           {(!collapsed || mobile) && (
-            <span className="text-[13px] font-semibold">
-              Settings
-            </span>
+            <span className="text-[13px] font-semibold">Settings</span>
           )}
         </button>
       </div>
@@ -356,7 +370,6 @@ export default function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-[#f7f9fd] text-slate-800">
-
       {/* Desktop Sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 82 : 258 }}
@@ -411,6 +424,7 @@ export default function DashboardLayout() {
           setSearchQuery={setSearchQuery}
           handleLogout={handleLogout}
           selectSection={selectSection}
+          onReturnToDashboard={handleReturnToDashboard}
           dashboardData={dashboardData}
           dashboardLoading={dashboardLoading}
           interviewHistory={interviewHistory}
@@ -439,6 +453,7 @@ export default function DashboardLayout() {
           setSearchQuery={setSearchQuery}
           handleLogout={handleLogout}
           selectSection={selectSection}
+          onReturnToDashboard={handleReturnToDashboard}
           dashboardData={dashboardData}
           dashboardLoading={dashboardLoading}
           interviewHistory={interviewHistory}
@@ -469,6 +484,7 @@ function DashboardMain({
   setSearchQuery,
   handleLogout,
   selectSection,
+  onReturnToDashboard,
   setMobileOpen,
   dashboardData,
   dashboardLoading,
@@ -483,7 +499,6 @@ function DashboardMain({
     <>
       {/* Topbar */}
       <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between gap-3 border-b border-slate-100 bg-white/90 px-4 backdrop-blur-xl sm:px-7 lg:px-9">
-
         <div className="flex min-w-0 items-center gap-3">
           {mobile && (
             <button
@@ -522,7 +537,6 @@ function DashboardMain({
 
         {/* Right actions */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-
           {/* Notifications */}
           <div className="relative">
             <button
@@ -587,12 +601,13 @@ function DashboardMain({
                 <p className="max-w-[115px] truncate text-xs font-bold text-slate-800">
                   {userName}
                 </p>
-                <p className="text-[10px] text-slate-400">
-                  My Account
-                </p>
+                <p className="text-[10px] text-slate-400">My Account</p>
               </div>
 
-              <ChevronDown size={15} className="hidden text-slate-400 sm:block" />
+              <ChevronDown
+                size={15}
+                className="hidden text-slate-400 sm:block"
+              />
             </button>
 
             <AnimatePresence>
@@ -661,45 +676,50 @@ function DashboardMain({
         </div>
       </header>
 
-     {/* Page Content */}
-        <main className="mx-auto max-w-[1600px] px-4 py-7 sm:px-7 lg:px-9 lg:py-9">
-
+      {/* Page Content */}
+      <main className="mx-auto max-w-[1600px] px-4 py-7 sm:px-7 lg:px-9 lg:py-9">
         {activeSection === "Overview" ? (
-            <OverviewContent
-              userName={userName}
-              selectSection={selectSection}
-              dashboardData={dashboardData}
-              dashboardLoading={dashboardLoading}
-              resumeAtsScore={resumeAtsScore}
-              resumeScoreLoading={resumeScoreLoading}
-            />
+          <OverviewContent
+            userName={userName}
+            selectSection={selectSection}
+            dashboardData={dashboardData}
+            dashboardLoading={dashboardLoading}
+            resumeAtsScore={resumeAtsScore}
+            resumeScoreLoading={resumeScoreLoading}
+          />
         ) : activeSection === "My Profile" ? (
-            <MyProfilePage />
+          <MyProfilePage />
         ) : activeSection === "My Resumes" ? (
-            <ResumeManagementPage />
+          <ResumeManagementPage />
         ) : activeSection === "Resume Analyzer" ? (
-            <ResumeAnalyzerPage onAnalysisComplete={(result) => {
-              if (result?.overallScore !== undefined && result?.overallScore !== null) {
+          <ResumeAnalyzerPage
+            onAnalysisComplete={(result) => {
+              if (
+                result?.overallScore !== undefined &&
+                result?.overallScore !== null
+              ) {
                 setResumeAtsScore(Number(result.overallScore));
               }
-            }} />
-        ): activeSection === "AI Mock Interview" ? (
-            <InterviewSetupPage
-              onStartInterview={() => selectSection("Interview Room")}
-            />
+            }}
+          />
+        ) : activeSection === "AI Mock Interview" ? (
+          <InterviewSetupPage
+            onStartInterview={() => selectSection("Interview Room")}
+          />
         ) : activeSection === "Interview Room" ? (
-            <InterviewRoomPage />
+          <InterviewRoomPage
+            onReturnToDashboard={onReturnToDashboard}
+          />
         ) : activeSection === "Interview History" ? (
-            <InterviewHistoryContent
-              sessions={interviewHistory}
-              loading={historyLoading}
-              error={historyError}
-            />
+          <InterviewHistoryContent
+            sessions={interviewHistory}
+            loading={historyLoading}
+            error={historyError}
+          />
         ) : (
-            <ComingSoon section={activeSection} />
+          <ComingSoon section={activeSection} />
         )}
-
-        </main>
+      </main>
     </>
   );
 }
@@ -716,10 +736,8 @@ function OverviewContent({
 
   return (
     <div className="space-y-8">
-
       {/* Welcome banner */}
       <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-r from-[#174fce] via-[#2563eb] to-[#06a6d4] p-6 text-white shadow-lg shadow-blue-100 sm:p-9">
-
         <div className="pointer-events-none absolute -right-16 -top-32 h-80 w-80 rounded-full border-[35px] border-white/10" />
         <div className="pointer-events-none absolute -bottom-40 right-40 h-72 w-72 rounded-full border-[30px] border-white/10" />
 
@@ -768,7 +786,6 @@ function OverviewContent({
 
         {/* Stats cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
           <StatCard
             icon={Video}
             title="Interviews completed"
@@ -776,7 +793,7 @@ function OverviewContent({
               dashboardLoading
                 ? "..."
                 : dashboardData?.completedInterviews ?? 0
-                }
+            }
             description="Your practice sessions"
             iconBg="bg-blue-50"
             iconColor="text-blue-600"
@@ -786,12 +803,13 @@ function OverviewContent({
             icon={Target}
             title="Average interview score"
             value={
-                dashboardLoading
-                  ? "..."
-                  : dashboardData?.averageScore !== null && dashboardData?.averageScore !== undefined
-                    ? `${Number(dashboardData.averageScore).toFixed(1)}/10`
-                    : "—"
-              }
+              dashboardLoading
+                ? "..."
+                : dashboardData?.averageScore !== null &&
+                    dashboardData?.averageScore !== undefined
+                  ? `${Number(dashboardData.averageScore).toFixed(1)}/10`
+                  : "—"
+            }
             description="Your performance average"
             iconBg="bg-cyan-50"
             iconColor="text-cyan-600"
@@ -825,7 +843,6 @@ function OverviewContent({
             iconBg="bg-amber-50"
             iconColor="text-amber-600"
           />
-
         </div>
       </section>
 
@@ -841,7 +858,6 @@ function OverviewContent({
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-
           <QuickAction
             icon={Mic}
             title="AI Mock Interview"
@@ -868,13 +884,11 @@ function OverviewContent({
             onClick={() => selectSection("Learning Hub")}
             gradient="from-violet-600 to-indigo-500"
           />
-
         </div>
       </section>
 
       {/* Recent activity and preparation */}
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm xl:col-span-3 sm:p-6">
           <div className="flex items-center justify-between">
             <div>
@@ -894,11 +908,16 @@ function OverviewContent({
             </button>
           </div>
 
-          {Array.isArray(dashboardData?.recentSessions) && dashboardData.recentSessions.length > 0 ? (
+          {Array.isArray(dashboardData?.recentSessions) &&
+          dashboardData.recentSessions.length > 0 ? (
             <div className="mt-5 space-y-3">
               {dashboardData.recentSessions.slice(0, 5).map((session, index) => (
                 <InterviewSessionRow
-                  key={session.id || session.sessionId || `${session.jobRole}-${index}`}
+                  key={
+                    session.id ||
+                    session.sessionId ||
+                    `${session.jobRole}-${index}`
+                  }
                   session={session}
                 />
               ))}
@@ -909,7 +928,9 @@ function OverviewContent({
                 <History size={25} />
               </div>
               <h3 className="text-sm font-bold text-slate-700">
-                {dashboardLoading ? "Loading your activity..." : "No interviews yet"}
+                {dashboardLoading
+                  ? "Loading your activity..."
+                  : "No interviews yet"}
               </h3>
               <p className="mt-2 max-w-xs text-xs leading-5 text-slate-400">
                 Your completed and ongoing interview sessions will appear here.
@@ -928,7 +949,6 @@ function OverviewContent({
           </p>
 
           <div className="mt-7 space-y-5">
-
             <GoalItem
               icon={Video}
               title="Practice mock interviews"
@@ -946,7 +966,6 @@ function OverviewContent({
               title="Strengthen your skills"
               subtitle="Keep learning every day"
             />
-
           </div>
 
           <button
@@ -957,16 +976,15 @@ function OverviewContent({
             <ArrowUpRight size={15} />
           </button>
         </div>
-
       </section>
-
     </div>
   );
 }
 
-
 function InterviewHistoryContent({ sessions, loading, error }) {
-  const completedCount = sessions.filter((session) => session.status === "COMPLETED").length;
+  const completedCount = sessions.filter(
+    (session) => session.status === "COMPLETED"
+  ).length;
 
   return (
     <div className="space-y-7">
@@ -983,16 +1001,24 @@ function InterviewHistoryContent({ sessions, loading, error }) {
           </p>
         </div>
         <div className="rounded-2xl border border-slate-100 bg-white px-5 py-3 shadow-sm">
-          <p className="text-2xl font-extrabold text-slate-900">{completedCount}</p>
-          <p className="text-[11px] font-semibold text-slate-400">Completed interviews</p>
+          <p className="text-2xl font-extrabold text-slate-900">
+            {completedCount}
+          </p>
+          <p className="text-[11px] font-semibold text-slate-400">
+            Completed interviews
+          </p>
         </div>
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900">All interview sessions</h2>
-            <p className="mt-1 text-xs text-slate-400">{sessions.length} session{sessions.length === 1 ? "" : "s"} saved</p>
+            <h2 className="text-sm font-extrabold text-slate-900">
+              All interview sessions
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">
+              {sessions.length} session{sessions.length === 1 ? "" : "s"} saved
+            </p>
           </div>
           <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-600">
             Firestore
@@ -1007,8 +1033,12 @@ function InterviewHistoryContent({ sessions, loading, error }) {
         ) : error ? (
           <div className="flex min-h-[220px] flex-col items-center justify-center px-6 text-center">
             <AlertCircle size={28} className="mb-3 text-amber-500" />
-            <p className="text-sm font-bold text-slate-700">Couldn't load interview history</p>
-            <p className="mt-2 max-w-md text-xs leading-5 text-slate-400">{error}</p>
+            <p className="text-sm font-bold text-slate-700">
+              Couldn't load interview history
+            </p>
+            <p className="mt-2 max-w-md text-xs leading-5 text-slate-400">
+              {error}
+            </p>
             <p className="mt-3 text-xs text-slate-400">
               The history endpoint must be enabled in the Spring Boot InterviewController.
             </p>
@@ -1018,7 +1048,9 @@ function InterviewHistoryContent({ sessions, loading, error }) {
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
               <Video size={25} />
             </div>
-            <h3 className="text-sm font-bold text-slate-700">No interview sessions yet</h3>
+            <h3 className="text-sm font-bold text-slate-700">
+              No interview sessions yet
+            </h3>
             <p className="mt-2 max-w-sm text-xs leading-5 text-slate-400">
               Once you complete or end a mock interview, it will be saved here.
             </p>
@@ -1027,7 +1059,11 @@ function InterviewHistoryContent({ sessions, loading, error }) {
           <div className="divide-y divide-slate-100">
             {sessions.map((session, index) => (
               <InterviewSessionRow
-                key={session.id || session.sessionId || `${session.jobRole}-${index}`}
+                key={
+                  session.id ||
+                  session.sessionId ||
+                  `${session.jobRole}-${index}`
+                }
                 session={session}
                 detailed
               />
@@ -1043,7 +1079,9 @@ function InterviewSessionRow({ session, detailed = false }) {
   const status = String(session.status || "UNKNOWN").toUpperCase();
   const completed = status === "COMPLETED";
   const earlyEnded = status === "EARLY_ENDED";
-  const dateValue = session.completedAt || session.startedAt || session.createdAt;
+  const dateValue =
+    session.completedAt || session.startedAt || session.createdAt;
+
   const dateLabel = dateValue
     ? new Date(dateValue).toLocaleString([], {
         year: "numeric",
@@ -1053,28 +1091,44 @@ function InterviewSessionRow({ session, detailed = false }) {
         minute: "2-digit",
       })
     : "Date unavailable";
+
   const score = session.overallScore;
   const duration = Number(session.durationSeconds || 0);
-  const durationLabel = duration > 0
-    ? `${Math.floor(duration / 60)}m ${duration % 60}s`
-    : session.durationMinutes
-      ? `${session.durationMinutes} min`
-      : "—";
+
+  const durationLabel =
+    duration > 0
+      ? `${Math.floor(duration / 60)}m ${duration % 60}s`
+      : session.durationMinutes
+        ? `${session.durationMinutes} min`
+        : "—";
 
   return (
-    <div className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${detailed ? "sm:px-6" : ""}`}>
+    <div
+      className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
+        detailed ? "sm:px-6" : ""
+      }`}
+    >
       <div className="flex min-w-0 items-start gap-3">
-        <div className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-          completed ? "bg-emerald-50 text-emerald-600" : earlyEnded ? "bg-amber-50 text-amber-600" : "bg-blue-50 text-blue-600"
-        }`}>
+        <div
+          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+            completed
+              ? "bg-emerald-50 text-emerald-600"
+              : earlyEnded
+                ? "bg-amber-50 text-amber-600"
+                : "bg-blue-50 text-blue-600"
+          }`}
+        >
           {completed ? <CheckCircle2 size={19} /> : <Video size={19} />}
         </div>
+
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-slate-800">
             {session.jobRole || "Mock Interview"}
           </p>
           <p className="mt-1 text-[11px] text-slate-400">
-            {[session.interviewType, session.difficulty].filter(Boolean).join(" · ") || "Interview practice"}
+            {[session.interviewType, session.difficulty]
+              .filter(Boolean)
+              .join(" · ") || "Interview practice"}
           </p>
           <p className="mt-1 text-[11px] text-slate-400">{dateLabel}</p>
         </div>
@@ -1083,27 +1137,38 @@ function InterviewSessionRow({ session, detailed = false }) {
       <div className="flex flex-wrap items-center gap-3 pl-[52px] sm:pl-0">
         <div className="min-w-[76px]">
           <p className="text-sm font-extrabold text-slate-800">
-            {score !== null && score !== undefined ? `${Number(score).toFixed(1)}/10` : "—"}
+            {score !== null && score !== undefined
+              ? `${Number(score).toFixed(1)}/10`
+              : "—"}
           </p>
           <p className="text-[10px] text-slate-400">Score</p>
         </div>
+
         <div className="min-w-[76px]">
-          <p className="text-sm font-bold text-slate-700">{session.answeredQuestions ?? 0}</p>
+          <p className="text-sm font-bold text-slate-700">
+            {session.answeredQuestions ?? 0}
+          </p>
           <p className="text-[10px] text-slate-400">Answers</p>
         </div>
+
         {detailed && (
           <div className="min-w-[76px]">
-            <p className="text-sm font-bold text-slate-700">{durationLabel}</p>
+            <p className="text-sm font-bold text-slate-700">
+              {durationLabel}
+            </p>
             <p className="text-[10px] text-slate-400">Duration</p>
           </div>
         )}
-        <span className={`rounded-full px-3 py-1 text-[10px] font-bold ${
-          completed
-            ? "bg-emerald-50 text-emerald-700"
-            : earlyEnded
-              ? "bg-amber-50 text-amber-700"
-              : "bg-blue-50 text-blue-700"
-        }`}>
+
+        <span
+          className={`rounded-full px-3 py-1 text-[10px] font-bold ${
+            completed
+              ? "bg-emerald-50 text-emerald-700"
+              : earlyEnded
+                ? "bg-amber-50 text-amber-700"
+                : "bg-blue-50 text-blue-700"
+          }`}
+        >
           {status.replaceAll("_", " ")}
         </span>
       </div>
@@ -1123,7 +1188,9 @@ function StatCard({
   const cardContent = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}>
+        <div
+          className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
+        >
           <Icon size={21} />
         </div>
 
@@ -1134,13 +1201,9 @@ function StatCard({
         {value}
       </p>
 
-      <p className="mt-1 text-xs font-bold text-slate-700">
-        {title}
-      </p>
+      <p className="mt-1 text-xs font-bold text-slate-700">{title}</p>
 
-      <p className="mt-1 text-[10px] text-slate-400">
-        {description}
-      </p>
+      <p className="mt-1 text-[10px] text-slate-400">{description}</p>
     </>
   );
 
@@ -1177,7 +1240,9 @@ function QuickAction({
 }) {
   return (
     <div className="group rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg sm:p-6">
-      <div className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} text-white shadow-lg`}>
+      <div
+        className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} text-white shadow-lg`}
+      >
         <Icon size={21} />
       </div>
 
@@ -1208,12 +1273,8 @@ function GoalItem({ icon: Icon, title, subtitle }) {
       </div>
 
       <div className="min-w-0">
-        <p className="text-xs font-bold text-slate-800">
-          {title}
-        </p>
-        <p className="mt-1 text-[10px] text-slate-400">
-          {subtitle}
-        </p>
+        <p className="text-xs font-bold text-slate-800">{title}</p>
+        <p className="mt-1 text-[10px] text-slate-400">{subtitle}</p>
       </div>
     </div>
   );
@@ -1244,7 +1305,6 @@ function ComingSoon({ section }) {
     </div>
   );
 }
-
 
 // Displays the Google profile photo when available.
 // Falls back to a branded initials avatar if the image is missing or fails to load.
